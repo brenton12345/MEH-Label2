@@ -42,6 +42,7 @@ export const labels = pgTable("labels", {
   quantity: integer("quantity").notNull().default(1),
   weight: text("weight"), // optional
   portions: integer("portions"), // optional
+  notes: text("notes"), // optional - defrosted, use first, check, or custom text
   printed: boolean("printed").default(false),
   barcode: text("barcode"),
   createdAt: timestamp("created_at").defaultNow(),

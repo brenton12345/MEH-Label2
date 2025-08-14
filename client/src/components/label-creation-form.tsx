@@ -19,12 +19,12 @@ import LabelPreviewModal from "./label-preview-modal";
 const labelFormSchema = z.object({
   foodItemId: z.string().min(1, "Please select a food item"),
   prepDate: z.string().min(1, "Preparation date is required"),
-  prepTime: z.string().min(1, "Preparation time is required"),
   preparedById: z.string().min(1, "Please select who prepared this item"),
   storageLocationId: z.string().min(1, "Please select storage location"),
   quantity: z.number().min(1, "Quantity must be at least 1").max(50, "Maximum 50 labels at once"),
   weight: z.string().optional(),
   portions: z.number().optional(),
+  notes: z.string().optional(),
 });
 
 type LabelFormData = z.infer<typeof labelFormSchema>;
@@ -41,7 +41,6 @@ export default function LabelCreationForm() {
     resolver: zodResolver(labelFormSchema),
     defaultValues: {
       prepDate: new Date().toISOString().split('T')[0],
-      prepTime: new Date().toTimeString().slice(0, 5),
       quantity: 1,
     },
   });
@@ -77,7 +76,7 @@ export default function LabelCreationForm() {
       const selectedStaff = staff.find(member => member.id === data.preparedById);
       const selectedLocation = storageLocations.find(loc => loc.id === data.storageLocationId);
 
-      const prepDateTime = new Date(`${data.prepDate}T${data.prepTime}`);
+      const prepDateTime = new Date(`${data.prepDate}T12:00:00`); // Default to noon
 
       const labelData = {
         foodItemId: data.foodItemId,
@@ -90,6 +89,7 @@ export default function LabelCreationForm() {
         quantity: data.quantity,
         weight: data.weight || undefined,
         portions: data.portions || undefined,
+        notes: data.notes || undefined,
       };
 
       const response = await apiRequest("POST", "/api/labels", labelData);
@@ -102,7 +102,6 @@ export default function LabelCreationForm() {
       });
       form.reset({
         prepDate: new Date().toISOString().split('T')[0],
-        prepTime: new Date().toTimeString().slice(0, 5),
         quantity: 1,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/labels"] });
@@ -144,16 +143,17 @@ export default function LabelCreationForm() {
       return;
     }
 
-    const prepDateTime = new Date(`${formData.prepDate}T${formData.prepTime}`);
+    const prepDateTime = new Date(`${formData.prepDate}T12:00:00`);
 
     setPreviewData({
       itemName: selectedFoodItem.name,
-      prepDate: prepDateTime.toLocaleDateString() + " " + prepDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      prepDate: prepDateTime.toLocaleDateString(),
       preparedBy: selectedStaff.name,
       location: selectedLocation.name,
       quantity: formData.quantity,
       weight: formData.weight,
       portions: formData.portions,
+      notes: formData.notes,
     });
     setShowPreview(true);
   };
@@ -250,43 +250,24 @@ export default function LabelCreationForm() {
                 />
               </div>
               
-              {/* Date and Time Selection */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="prepDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Preparation Date</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="date"
-                          {...field}
-                          data-testid="input-prep-date"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="prepTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Preparation Time</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="time"
-                          {...field}
-                          data-testid="input-prep-time"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              {/* Date Selection */}
+              <FormField
+                control={form.control}
+                name="prepDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Preparation Date</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        {...field}
+                        data-testid="input-prep-date"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
               {/* Staff and Location Selection */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -341,44 +322,82 @@ export default function LabelCreationForm() {
               </div>
               
               {/* Optional Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-4">
+                <h3 className="font-medium text-gray-900">Optional Fields</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="weight"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Weight</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., 2.5 lbs"
+                            {...field}
+                            data-testid="input-weight"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="portions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Number of Portions</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="1"
+                            placeholder="e.g., 8"
+                            {...field}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)}
+                            data-testid="input-portions"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <FormField
                   control={form.control}
-                  name="weight"
+                  name="notes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Weight (Optional)</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g., 2.5 lbs"
-                          {...field}
-                          data-testid="input-weight"
-                        />
-                      </FormControl>
+                      <FormLabel>Notes</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-notes">
+                            <SelectValue placeholder="Select note or enter custom text" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="defrosted">Defrosted</SelectItem>
+                          <SelectItem value="use first">Use First</SelectItem>
+                          <SelectItem value="check">Check</SelectItem>
+                          <SelectItem value="custom">Custom (enter below)</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="portions"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Number of Portions (Optional)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="1"
-                          placeholder="e.g., 8"
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)}
-                          data-testid="input-portions"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {form.watch("notes") === "custom" && (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter custom note"
+                        onChange={(e) => form.setValue("notes", e.target.value)}
+                        data-testid="input-custom-notes"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               </div>
               
               {/* Quantity and Actions */}

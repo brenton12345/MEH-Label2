@@ -79,6 +79,14 @@ export default function LabelPreviewModal({
                       </span>
                     </p>
                   )}
+                  {previewData.notes && (
+                    <p>
+                      <strong>Notes:</strong> 
+                      <span className="ml-1" data-testid="preview-notes">
+                        {previewData.notes}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <div className="mt-3 pt-2 border-t border-gray-200">
                   <div className="w-16 h-4 bg-gray-800 rounded-sm" data-testid="preview-barcode">

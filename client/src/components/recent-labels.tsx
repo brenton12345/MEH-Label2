@@ -110,7 +110,7 @@ export default function RecentLabels() {
                       </h4>
                       <p className="text-sm text-gray-600">
                         <span data-testid={`label-prep-date-${label.id}`}>
-                          Prep: {new Date(label.prepDate).toLocaleDateString()} {new Date(label.prepDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          Prep: {new Date(label.prepDate).toLocaleDateString()}
                         </span>
                         {label.weight && (
                           <>
@@ -125,6 +125,14 @@ export default function RecentLabels() {
                             {" • "}
                             <span data-testid={`label-portions-${label.id}`}>
                               Portions: {label.portions}
+                            </span>
+                          </>
+                        )}
+                        {label.notes && (
+                          <>
+                            {" • "}
+                            <span data-testid={`label-notes-${label.id}`}>
+                              Notes: {label.notes}
                             </span>
                           </>
                         )}
