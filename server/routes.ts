@@ -124,6 +124,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/storage-locations/:id", async (req, res) => {
+    try {
+      const validatedData = insertStorageLocationSchema.partial().parse(req.body);
+      const location = await storage.updateStorageLocation(req.params.id, validatedData);
+      if (!location) {
+        return res.status(404).json({ message: "Storage location not found" });
+      }
+      res.json(location);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update storage location" });
+    }
+  });
+
+  app.delete("/api/storage-locations/:id", async (req, res) => {
+    try {
+      // Check if location is locked before deletion
+      const location = await storage.getStorageLocation(req.params.id);
+      if (!location) {
+        return res.status(404).json({ message: "Storage location not found" });
+      }
+      if (location.locked) {
+        return res.status(403).json({ message: "Cannot delete locked storage location" });
+      }
+
+      const deleted = await storage.deleteStorageLocation(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Storage location not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete storage location" });
+    }
+  });
+
   // Labels
   app.get("/api/labels", async (req, res) => {
     try {

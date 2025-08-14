@@ -2,7 +2,7 @@
 
 ## Overview
 
-KitchenLabel Pro is a commercial kitchen food safety labeling system designed for restaurants and food service operations. The application automates HACCP compliance by generating and managing food safety labels with preparation dates, use-by dates, storage locations, and staff information. It features a React frontend with TypeScript, Express.js backend, PostgreSQL database with Drizzle ORM, and integrates with thermal printers for label production.
+KitchenLabel Pro is a commercial kitchen food safety labeling system designed for restaurants and food service operations. The application automates HACCP compliance by generating and managing food safety labels with preparation dates, storage locations, staff information, and optional weight and portion tracking. It features a React frontend with TypeScript, Express.js backend, PostgreSQL database with Drizzle ORM, and integrates with thermal printers for label production.
 
 ## User Preferences
 
@@ -28,9 +28,14 @@ Preferred communication style: Simple, everyday language.
 ### Database Schema
 - **Food Items**: Master catalog with categories, shelf life, storage requirements, and allergen information
 - **Staff**: User management with roles and active status tracking
-- **Storage Locations**: Physical storage areas with temperature classifications
-- **Labels**: Core entity linking food items, staff, storage locations with preparation and expiry dates
+- **Storage Locations**: Physical storage areas with temperature classifications and locked status for system locations
+- **Labels**: Core entity linking food items, staff, storage locations with preparation dates, optional weight, and portion tracking
 - **Print Queue**: Manages label printing workflow and status tracking
+
+### Storage Location Management
+- **Market Eatinghouse**: Locked system location that cannot be deleted or modified
+- **Custom Location**: One additional fillable location option for user customization
+- **Deletion Protection**: Locked locations are protected from deletion via API restrictions
 
 ### Key Design Patterns
 - **Shared Schema**: Common TypeScript types and Zod schemas in `/shared` directory for consistency

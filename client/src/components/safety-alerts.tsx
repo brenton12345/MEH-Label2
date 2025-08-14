@@ -5,12 +5,13 @@ import { AlertTriangle, Clock, Thermometer } from "lucide-react";
 import type { Label } from "@shared/schema";
 
 export default function SafetyAlerts() {
-  const { data: expiringItems = [], isLoading } = useQuery<Label[]>({
-    queryKey: ["/api/safety-alerts"],
+  const { data: recentLabels = [], isLoading } = useQuery<Label[]>({
+    queryKey: ["/api/labels"],
     queryFn: async () => {
-      const response = await fetch("/api/safety-alerts?hours=24");
-      if (!response.ok) throw new Error("Failed to fetch safety alerts");
-      return response.json();
+      const response = await fetch("/api/labels");
+      if (!response.ok) throw new Error("Failed to fetch labels");
+      const labels = await response.json();
+      return labels.slice(0, 5); // Show recent 5 labels
     },
   });
 
@@ -20,7 +21,7 @@ export default function SafetyAlerts() {
         <CardHeader>
           <CardTitle className="flex items-center">
             <AlertTriangle className="text-kitchen-orange mr-3" />
-            Safety Alerts
+            Recent Labels
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -37,18 +38,7 @@ export default function SafetyAlerts() {
     );
   }
 
-  const getTimeUntilExpiry = (useByDate: string) => {
-    const now = new Date();
-    const expiry = new Date(useByDate);
-    const diffInHours = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60));
-    
-    if (diffInHours < 24) {
-      return `${diffInHours} hour${diffInHours !== 1 ? 's' : ''}`;
-    } else {
-      const diffInDays = Math.ceil(diffInHours / 24);
-      return `${diffInDays} day${diffInDays !== 1 ? 's' : ''}`;
-    }
-  };
+  // Removed use by date functionality
 
   const getAlertIcon = (index: number) => {
     return index % 2 === 0 ? Clock : Thermometer;
@@ -58,21 +48,21 @@ export default function SafetyAlerts() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center">
-          <AlertTriangle className="text-kitchen-orange mr-3" />
-          Safety Alerts
+          <Clock className="text-kitchen-blue mr-3" />
+          Recent Labels
         </CardTitle>
       </CardHeader>
       
       <CardContent>
-        {expiringItems.length === 0 ? (
+        {recentLabels.length === 0 ? (
           <div className="text-center text-gray-500 py-6">
             <AlertTriangle className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>No items expiring soon</p>
-            <p className="text-sm">All items are within safe use dates</p>
+            <p>No recent labels</p>
+            <p className="text-sm">Create labels to see them here</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {expiringItems.slice(0, 5).map((item, index) => {
+            {recentLabels.map((item, index) => {
               const IconComponent = getAlertIcon(index);
               
               return (
@@ -88,8 +78,7 @@ export default function SafetyAlerts() {
                         {item.foodItemName}
                       </p>
                       <p className="text-xs text-gray-600" data-testid={`alert-time-${item.id}`}>
-                        Expires in {getTimeUntilExpiry(item.useByDate)} 
-                        ({new Date(item.useByDate).toLocaleDateString()})
+                        From {item.storageLocationName} - {item.preparedByName}
                       </p>
                     </div>
                   </div>
@@ -97,17 +86,15 @@ export default function SafetyAlerts() {
               );
             })}
             
-            {expiringItems.length > 5 && (
-              <div className="pt-2">
-                <Button 
-                  variant="ghost" 
-                  className="w-full text-kitchen-blue hover:text-kitchen-blue-light"
-                  data-testid="button-view-all-alerts"
-                >
-                  View All Alerts ({expiringItems.length - 5} more)
-                </Button>
-              </div>
-            )}
+            <div className="pt-2">
+              <Button 
+                variant="ghost" 
+                className="w-full text-kitchen-blue hover:text-kitchen-blue-light"
+                data-testid="button-view-all-labels"
+              >
+                View All Recent Labels
+              </Button>
+            </div>
           </div>
         )}
       </CardContent>

@@ -26,6 +26,7 @@ export const storageLocations = pgTable("storage_locations", {
   name: text("name").notNull(),
   type: text("type").notNull(), // cooler, freezer, dry_storage
   temperature: text("temperature"),
+  locked: boolean("locked").default(false), // prevents deletion if true
   active: boolean("active").default(true),
 });
 

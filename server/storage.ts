@@ -1,5 +1,6 @@
 import { type FoodItem, type InsertFoodItem, type Staff, type InsertStaff, type StorageLocation, type InsertStorageLocation, type Label, type InsertLabel, type PrintQueue, type InsertPrintQueue } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Food Items
@@ -22,6 +23,7 @@ export interface IStorage {
   getStorageLocation(id: string): Promise<StorageLocation | undefined>;
   createStorageLocation(location: InsertStorageLocation): Promise<StorageLocation>;
   updateStorageLocation(id: string, location: Partial<InsertStorageLocation>): Promise<StorageLocation | undefined>;
+  deleteStorageLocation(id: string): Promise<boolean>;
 
   // Labels
   getLabels(): Promise<Label[]>;
@@ -47,233 +49,185 @@ export interface IStorage {
 
 }
 
-export class MemStorage implements IStorage {
-  private foodItems: Map<string, FoodItem> = new Map();
-  private staff: Map<string, Staff> = new Map();
-  private storageLocations: Map<string, StorageLocation> = new Map();
-  private labels: Map<string, Label> = new Map();
-  private printQueue: Map<string, PrintQueue> = new Map();
-
-  constructor() {
-    this.seedData();
-  }
-
-  private seedData() {
-    // Seed food items
-    const defaultFoodItems: InsertFoodItem[] = [
-      { name: "Grilled Chicken Breast", category: "proteins", shelfLifeDays: 3, storageTemp: "refrigerated", allergens: [] },
-      { name: "Pan-Seared Salmon", category: "proteins", shelfLifeDays: 2, storageTemp: "refrigerated", allergens: [] },
-      { name: "Beef Tenderloin", category: "proteins", shelfLifeDays: 4, storageTemp: "refrigerated", allergens: [] },
-      { name: "Mixed Greens Salad", category: "produce", shelfLifeDays: 1, storageTemp: "refrigerated", allergens: [] },
-      { name: "Roasted Vegetables", category: "produce", shelfLifeDays: 2, storageTemp: "refrigerated", allergens: [] },
-      { name: "Caesar Salad Mix", category: "prepared", shelfLifeDays: 1, storageTemp: "refrigerated", allergens: ["dairy"] },
-      { name: "Beef Stock", category: "prepared", shelfLifeDays: 3, storageTemp: "refrigerated", allergens: [] },
-      { name: "Fresh Mozzarella", category: "dairy", shelfLifeDays: 5, storageTemp: "refrigerated", allergens: ["dairy"] },
-    ];
-
-    defaultFoodItems.forEach(item => {
-      const id = randomUUID();
-      this.foodItems.set(id, { ...item, id, createdAt: new Date() });
-    });
-
-    // Seed staff
-    const defaultStaff: InsertStaff[] = [
-      { name: "Chef Mike", role: "Head Chef", active: true },
-      { name: "Sarah K.", role: "Sous Chef", active: true },
-      { name: "Alex J.", role: "Line Cook", active: true },
-      { name: "Maria S.", role: "Prep Cook", active: true },
-    ];
-
-    defaultStaff.forEach(member => {
-      const id = randomUUID();
-      this.staff.set(id, { ...member, id, createdAt: new Date() });
-    });
-
-    // Seed storage locations
-    const defaultLocations: InsertStorageLocation[] = [
-      { name: "Walk-in Cooler", type: "cooler", temperature: "38°F", active: true },
-      { name: "Reach-in Freezer", type: "freezer", temperature: "0°F", active: true },
-      { name: "Prep Cooler", type: "cooler", temperature: "38°F", active: true },
-      { name: "Dry Storage", type: "dry_storage", temperature: "Room Temp", active: true },
-    ];
-
-    defaultLocations.forEach(location => {
-      const id = randomUUID();
-      this.storageLocations.set(id, { ...location, id });
-    });
-  }
-
-  // Food Items
+export class DatabaseStorage implements IStorage {
   async getFoodItems(): Promise<FoodItem[]> {
-    return Array.from(this.foodItems.values());
+    return await db.query.foodItems.findMany();
   }
 
   async getFoodItem(id: string): Promise<FoodItem | undefined> {
-    return this.foodItems.get(id);
+    return await db.query.foodItems.findFirst({
+      where: (foodItems, { eq }) => eq(foodItems.id, id)
+    });
   }
 
   async getFoodItemsByCategory(category: string): Promise<FoodItem[]> {
-    return Array.from(this.foodItems.values()).filter(item => item.category === category);
+    return await db.query.foodItems.findMany({
+      where: (foodItems, { eq }) => eq(foodItems.category, category)
+    });
   }
 
   async searchFoodItems(query: string): Promise<FoodItem[]> {
-    const lowerQuery = query.toLowerCase();
-    return Array.from(this.foodItems.values()).filter(item => 
-      item.name.toLowerCase().includes(lowerQuery) || 
-      item.category.toLowerCase().includes(lowerQuery)
-    );
+    return await db.query.foodItems.findMany({
+      where: (foodItems, { or, ilike }) => or(
+        ilike(foodItems.name, `%${query}%`),
+        ilike(foodItems.category, `%${query}%`)
+      )
+    });
   }
 
   async createFoodItem(item: InsertFoodItem): Promise<FoodItem> {
-    const id = randomUUID();
-    const newItem: FoodItem = { ...item, id, createdAt: new Date() };
-    this.foodItems.set(id, newItem);
-    return newItem;
+    const [created] = await db.insert(db.schema.foodItems).values(item).returning();
+    return created;
   }
 
   async updateFoodItem(id: string, item: Partial<InsertFoodItem>): Promise<FoodItem | undefined> {
-    const existing = this.foodItems.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...item };
-    this.foodItems.set(id, updated);
+    const [updated] = await db.update(db.schema.foodItems)
+      .set(item)
+      .where(eq(db.schema.foodItems.id, id))
+      .returning();
     return updated;
   }
 
   async deleteFoodItem(id: string): Promise<boolean> {
-    return this.foodItems.delete(id);
+    const result = await db.delete(db.schema.foodItems)
+      .where(eq(db.schema.foodItems.id, id));
+    return result.rowCount > 0;
   }
 
-  // Staff
   async getStaff(): Promise<Staff[]> {
-    return Array.from(this.staff.values()).filter(member => member.active);
+    return await db.query.staff.findMany({
+      where: (staff, { eq }) => eq(staff.active, true)
+    });
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {
-    return this.staff.get(id);
+    return await db.query.staff.findFirst({
+      where: (staff, { eq }) => eq(staff.id, id)
+    });
   }
 
   async createStaffMember(staff: InsertStaff): Promise<Staff> {
-    const id = randomUUID();
-    const newStaff: Staff = { ...staff, id, createdAt: new Date() };
-    this.staff.set(id, newStaff);
-    return newStaff;
+    const [created] = await db.insert(db.schema.staff).values(staff).returning();
+    return created;
   }
 
   async updateStaffMember(id: string, staff: Partial<InsertStaff>): Promise<Staff | undefined> {
-    const existing = this.staff.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...staff };
-    this.staff.set(id, updated);
+    const [updated] = await db.update(db.schema.staff)
+      .set(staff)
+      .where(eq(db.schema.staff.id, id))
+      .returning();
     return updated;
   }
 
-  // Storage Locations
   async getStorageLocations(): Promise<StorageLocation[]> {
-    return Array.from(this.storageLocations.values()).filter(location => location.active);
+    return await db.query.storageLocations.findMany({
+      where: (locations, { eq }) => eq(locations.active, true)
+    });
   }
 
   async getStorageLocation(id: string): Promise<StorageLocation | undefined> {
-    return this.storageLocations.get(id);
+    return await db.query.storageLocations.findFirst({
+      where: (locations, { eq }) => eq(locations.id, id)
+    });
   }
 
   async createStorageLocation(location: InsertStorageLocation): Promise<StorageLocation> {
-    const id = randomUUID();
-    const newLocation: StorageLocation = { ...location, id };
-    this.storageLocations.set(id, newLocation);
-    return newLocation;
+    const [created] = await db.insert(db.schema.storageLocations).values(location).returning();
+    return created;
   }
 
   async updateStorageLocation(id: string, location: Partial<InsertStorageLocation>): Promise<StorageLocation | undefined> {
-    const existing = this.storageLocations.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...location };
-    this.storageLocations.set(id, updated);
+    const [updated] = await db.update(db.schema.storageLocations)
+      .set(location)
+      .where(eq(db.schema.storageLocations.id, id))
+      .returning();
     return updated;
   }
 
-  // Labels
+  async deleteStorageLocation(id: string): Promise<boolean> {
+    const result = await db.delete(db.schema.storageLocations)
+      .where(eq(db.schema.storageLocations.id, id));
+    return result.rowCount > 0;
+  }
+
   async getLabels(): Promise<Label[]> {
-    return Array.from(this.labels.values()).sort((a, b) => 
-      new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
-    );
+    return await db.query.labels.findMany({
+      orderBy: (labels, { desc }) => [desc(labels.createdAt)]
+    });
   }
 
   async getRecentLabels(limit: number = 10): Promise<Label[]> {
-    const allLabels = await this.getLabels();
-    return allLabels.slice(0, limit);
+    return await db.query.labels.findMany({
+      orderBy: (labels, { desc }) => [desc(labels.createdAt)],
+      limit
+    });
   }
 
   async getLabel(id: string): Promise<Label | undefined> {
-    return this.labels.get(id);
+    return await db.query.labels.findFirst({
+      where: (labels, { eq }) => eq(labels.id, id)
+    });
   }
 
   async createLabel(labelData: InsertLabel): Promise<Label> {
-    const id = randomUUID();
     const barcode = `KB${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
-
-    const label: Label = {
-      ...labelData,
-      id,
-      prepDate: new Date(labelData.prepDate),
-      barcode,
-      createdAt: new Date(),
-    };
     
-    this.labels.set(id, label);
-    return label;
+    const [created] = await db.insert(db.schema.labels).values({
+      ...labelData,
+      barcode,
+      prepDate: new Date(labelData.prepDate),
+    }).returning();
+    
+    return created;
   }
 
   async updateLabel(id: string, label: Partial<InsertLabel>): Promise<Label | undefined> {
-    const existing = this.labels.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...label };
-    this.labels.set(id, updated);
+    const [updated] = await db.update(db.schema.labels)
+      .set(label)
+      .where(eq(db.schema.labels.id, id))
+      .returning();
     return updated;
   }
 
   async deleteLabel(id: string): Promise<boolean> {
-    return this.labels.delete(id);
+    const result = await db.delete(db.schema.labels)
+      .where(eq(db.schema.labels.id, id));
+    return result.rowCount > 0;
   }
 
   async getLabelsByDateRange(startDate: Date, endDate: Date): Promise<Label[]> {
-    return Array.from(this.labels.values()).filter(label => {
-      const labelDate = new Date(label.createdAt!);
-      return labelDate >= startDate && labelDate <= endDate;
+    return await db.query.labels.findMany({
+      where: (labels, { and, gte, lte }) => and(
+        gte(labels.createdAt, startDate),
+        lte(labels.createdAt, endDate)
+      )
     });
   }
 
-  // Print Queue
   async getPrintQueue(): Promise<PrintQueue[]> {
-    return Array.from(this.printQueue.values()).sort((a, b) => 
-      new Date(a.createdAt!).getTime() - new Date(b.createdAt!).getTime()
-    );
+    return await db.query.printQueue.findMany({
+      orderBy: (queue, { asc }) => [asc(queue.createdAt)]
+    });
   }
 
   async addToPrintQueue(item: InsertPrintQueue): Promise<PrintQueue> {
-    const id = randomUUID();
-    const queueItem: PrintQueue = { ...item, id, createdAt: new Date() };
-    this.printQueue.set(id, queueItem);
-    return queueItem;
+    const [created] = await db.insert(db.schema.printQueue).values(item).returning();
+    return created;
   }
 
   async updatePrintQueueStatus(id: string, status: string): Promise<PrintQueue | undefined> {
-    const existing = this.printQueue.get(id);
-    if (!existing) return undefined;
+    const updateData: any = { status };
+    if (status === "completed") {
+      updateData.printedAt = new Date();
+    }
     
-    const updated = { 
-      ...existing, 
-      status,
-      ...(status === "completed" && { printedAt: new Date() })
-    };
-    this.printQueue.set(id, updated);
+    const [updated] = await db.update(db.schema.printQueue)
+      .set(updateData)
+      .where(eq(db.schema.printQueue.id, id))
+      .returning();
     return updated;
   }
 
-  // Stats
   async getDailyStats(date: Date): Promise<{ labelsToday: number; itemsToday: number; activeStaff: number; }> {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
@@ -283,12 +237,10 @@ export class MemStorage implements IStorage {
     const todaysLabels = await this.getLabelsByDateRange(startOfDay, endOfDay);
     const labelsToday = todaysLabels.reduce((sum, label) => sum + label.quantity, 0);
     const itemsToday = todaysLabels.length;
-    const activeStaff = Array.from(this.staff.values()).filter(member => member.active).length;
+    const activeStaff = (await this.getStaff()).length;
 
     return { labelsToday, itemsToday, activeStaff };
   }
-
-
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
