@@ -23,6 +23,8 @@ const labelFormSchema = z.object({
   preparedById: z.string().min(1, "Please select who prepared this item"),
   storageLocationId: z.string().min(1, "Please select storage location"),
   quantity: z.number().min(1, "Quantity must be at least 1").max(50, "Maximum 50 labels at once"),
+  weight: z.string().optional(),
+  portions: z.number().optional(),
 });
 
 type LabelFormData = z.infer<typeof labelFormSchema>;
@@ -86,6 +88,8 @@ export default function LabelCreationForm() {
         storageLocationId: data.storageLocationId,
         storageLocationName: selectedLocation?.name || "",
         quantity: data.quantity,
+        weight: data.weight || undefined,
+        portions: data.portions || undefined,
       };
 
       const response = await apiRequest("POST", "/api/labels", labelData);
@@ -141,15 +145,15 @@ export default function LabelCreationForm() {
     }
 
     const prepDateTime = new Date(`${formData.prepDate}T${formData.prepTime}`);
-    const useByDate = new Date(prepDateTime.getTime() + (selectedFoodItem.shelfLifeDays * 24 * 60 * 60 * 1000));
 
     setPreviewData({
       itemName: selectedFoodItem.name,
       prepDate: prepDateTime.toLocaleDateString() + " " + prepDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      useByDate: useByDate.toLocaleDateString(),
       preparedBy: selectedStaff.name,
       location: selectedLocation.name,
       quantity: formData.quantity,
+      weight: formData.weight,
+      portions: formData.portions,
     });
     setShowPreview(true);
   };
@@ -330,6 +334,47 @@ export default function LabelCreationForm() {
                           ))}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              {/* Optional Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="weight"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Weight (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., 2.5 lbs"
+                          {...field}
+                          data-testid="input-weight"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="portions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Number of Portions (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          placeholder="e.g., 8"
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)}
+                          data-testid="input-portions"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

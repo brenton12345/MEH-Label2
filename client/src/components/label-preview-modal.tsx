@@ -50,12 +50,7 @@ export default function LabelPreviewModal({
                       {previewData.prepDate}
                     </span>
                   </p>
-                  <p>
-                    <strong>Use By:</strong> 
-                    <span className="ml-1" data-testid="preview-use-by-date">
-                      {previewData.useByDate}
-                    </span>
-                  </p>
+
                   <p>
                     <strong>Prepared By:</strong> 
                     <span className="ml-1" data-testid="preview-prepared-by">
@@ -68,6 +63,22 @@ export default function LabelPreviewModal({
                       {previewData.location}
                     </span>
                   </p>
+                  {previewData.weight && (
+                    <p>
+                      <strong>Weight:</strong> 
+                      <span className="ml-1" data-testid="preview-weight">
+                        {previewData.weight}
+                      </span>
+                    </p>
+                  )}
+                  {previewData.portions && (
+                    <p>
+                      <strong>Portions:</strong> 
+                      <span className="ml-1" data-testid="preview-portions">
+                        {previewData.portions}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <div className="mt-3 pt-2 border-t border-gray-200">
                   <div className="w-16 h-4 bg-gray-800 rounded-sm" data-testid="preview-barcode">

@@ -228,16 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Safety Alerts
-  app.get("/api/safety-alerts", async (req, res) => {
-    try {
-      const hours = req.query.hours ? parseInt(req.query.hours as string) : 24;
-      const expiringItems = await storage.getExpiringItems(hours);
-      res.json(expiringItems);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch safety alerts" });
-    }
-  });
+
 
   // Test print endpoint
   app.post("/api/printer/test", async (req, res) => {

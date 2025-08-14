@@ -3,7 +3,6 @@ import LabelCreationForm from "@/components/label-creation-form";
 import RecentLabels from "@/components/recent-labels";
 import PrinterStatus from "@/components/printer-status";
 import DailyStats from "@/components/daily-stats";
-import SafetyAlerts from "@/components/safety-alerts";
 import QuickActions from "@/components/quick-actions";
 
 export default function Dashboard() {
@@ -24,7 +23,6 @@ export default function Dashboard() {
           <div className="space-y-6">
             <PrinterStatus />
             <DailyStats />
-            <SafetyAlerts />
             <QuickActions />
           </div>
           

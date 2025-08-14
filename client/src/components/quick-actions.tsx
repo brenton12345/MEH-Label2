@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Zap, Database, Package, TrendingUp, Settings, ChevronRight } from "lucide-react";
+import { Zap, Database, TrendingUp, Settings, ChevronRight } from "lucide-react";
 
 const quickActions = [
   {
@@ -9,12 +9,6 @@ const quickActions = [
     icon: Database,
     label: "Food Database",
     description: "Manage food items and shelf-life settings",
-  },
-  {
-    href: "/inventory",
-    icon: Package,
-    label: "Inventory Tracking",
-    description: "View and manage labeled inventory",
   },
   {
     href: "/reports",

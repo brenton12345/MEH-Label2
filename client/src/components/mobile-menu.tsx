@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Database, Package, TrendingUp, Settings, X } from "lucide-react";
+import { Database, TrendingUp, Settings, X } from "lucide-react";
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -11,7 +11,6 @@ interface MobileMenuProps {
 export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const menuItems = [
     { href: "/food-database", icon: Database, label: "Food Database" },
-    { href: "/inventory", icon: Package, label: "Inventory Tracking" },
     { href: "/reports", icon: TrendingUp, label: "Compliance Reports" },
     { href: "/settings", icon: Settings, label: "Admin Settings" },
   ];

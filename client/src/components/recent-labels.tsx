@@ -112,10 +112,22 @@ export default function RecentLabels() {
                         <span data-testid={`label-prep-date-${label.id}`}>
                           Prep: {new Date(label.prepDate).toLocaleDateString()} {new Date(label.prepDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        {" • "}
-                        <span data-testid={`label-use-by-date-${label.id}`}>
-                          Use by: {new Date(label.useByDate).toLocaleDateString()}
-                        </span>
+                        {label.weight && (
+                          <>
+                            {" • "}
+                            <span data-testid={`label-weight-${label.id}`}>
+                              Weight: {label.weight}
+                            </span>
+                          </>
+                        )}
+                        {label.portions && (
+                          <>
+                            {" • "}
+                            <span data-testid={`label-portions-${label.id}`}>
+                              Portions: {label.portions}
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>

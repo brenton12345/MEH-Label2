@@ -34,12 +34,13 @@ export const labels = pgTable("labels", {
   foodItemId: varchar("food_item_id").references(() => foodItems.id).notNull(),
   foodItemName: text("food_item_name").notNull(), // denormalized for quick access
   prepDate: timestamp("prep_date").notNull(),
-  useByDate: timestamp("use_by_date").notNull(),
   preparedById: varchar("prepared_by_id").references(() => staff.id).notNull(),
   preparedByName: text("prepared_by_name").notNull(), // denormalized
   storageLocationId: varchar("storage_location_id").references(() => storageLocations.id).notNull(),
   storageLocationName: text("storage_location_name").notNull(), // denormalized
   quantity: integer("quantity").notNull().default(1),
+  weight: text("weight"), // optional
+  portions: integer("portions"), // optional
   printed: boolean("printed").default(false),
   barcode: text("barcode"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -74,7 +75,6 @@ export const insertLabelSchema = createInsertSchema(labels).omit({
   barcode: true,
 }).extend({
   prepDate: z.string(),
-  useByDate: z.string().optional(),
 });
 
 export const insertPrintQueueSchema = createInsertSchema(printQueue).omit({

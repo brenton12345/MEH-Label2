@@ -44,8 +44,7 @@ export interface IStorage {
     activeStaff: number;
   }>;
 
-  // Safety Alerts
-  getExpiringItems(hours: number): Promise<Label[]>;
+
 }
 
 export class MemStorage implements IStorage {
@@ -214,24 +213,11 @@ export class MemStorage implements IStorage {
   async createLabel(labelData: InsertLabel): Promise<Label> {
     const id = randomUUID();
     const barcode = `KB${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
-    
-    // Calculate use by date if not provided
-    let useByDate: Date;
-    if (labelData.useByDate) {
-      useByDate = new Date(labelData.useByDate);
-    } else {
-      const foodItem = this.foodItems.get(labelData.foodItemId);
-      if (!foodItem) throw new Error("Food item not found");
-      
-      const prepDate = new Date(labelData.prepDate);
-      useByDate = new Date(prepDate.getTime() + (foodItem.shelfLifeDays * 24 * 60 * 60 * 1000));
-    }
 
     const label: Label = {
       ...labelData,
       id,
       prepDate: new Date(labelData.prepDate),
-      useByDate,
       barcode,
       createdAt: new Date(),
     };
@@ -302,16 +288,7 @@ export class MemStorage implements IStorage {
     return { labelsToday, itemsToday, activeStaff };
   }
 
-  // Safety Alerts
-  async getExpiringItems(hours: number): Promise<Label[]> {
-    const now = new Date();
-    const cutoffTime = new Date(now.getTime() + (hours * 60 * 60 * 1000));
-    
-    return Array.from(this.labels.values()).filter(label => {
-      const useByDate = new Date(label.useByDate);
-      return useByDate <= cutoffTime && useByDate > now;
-    }).sort((a, b) => new Date(a.useByDate).getTime() - new Date(b.useByDate).getTime());
-  }
+
 }
 
 export const storage = new MemStorage();
